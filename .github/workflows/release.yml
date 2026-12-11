@@ -15,7 +15,9 @@ on:
         required: true
         type: string
 
-permissions: read-all
+# A called workflow may not ask for more than bump.yml's caller job grants, which read-all would.
+permissions:
+  contents: read
 
 jobs:
   release:

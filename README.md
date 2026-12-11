@@ -1,5 +1,9 @@
 # Better External Alerting
 
+> [!WARNING]
+> This project is entirely vibe coded: an AI agent wrote all of it, and no human has reviewed the code line by line.
+> Read it before you trust it with your Grafana.
+
 A Grafana app plugin for orgs that send every alert to an external (Prometheus) Alertmanager. It tidies
 **Alerting → Notification configuration** (`/alerting/notifications` and `/alerting/routes`) so users stop editing
 Grafana's built-in Alertmanager by mistake:

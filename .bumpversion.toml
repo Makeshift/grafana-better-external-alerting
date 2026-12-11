@@ -1,0 +1,34 @@
+# ref: https://callowayproject.github.io/bump-my-version/reference/configuration/
+[tool.bumpversion]
+commit = true
+message = "Bump Version v{current_version} -> v{new_version}"
+# Stop git from trying to clean up our commit message
+commit_args = "--cleanup=verbatim"
+tag = true
+tag_name = "{new_version}"
+current_version = "0.0.0"
+
+# The webpack build copies this into dist/plugin.json's info.version via %VERSION%.
+[[tool.bumpversion.files]]
+filename = "package.json"
+regex = true
+search = "\"version\": \"\\d+\\.\\d+\\.\\d+\""
+replace = "\"version\": \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "package-lock.json"
+search = """
+  "name": "grafana-better-external-alerting",
+  "version": "{current_version}","""
+replace = """
+  "name": "grafana-better-external-alerting",
+  "version": "{new_version}","""
+
+[[tool.bumpversion.files]]
+filename = "package-lock.json"
+search = """
+      "name": "grafana-better-external-alerting",
+      "version": "{current_version}","""
+replace = """
+      "name": "grafana-better-external-alerting",
+      "version": "{new_version}","""

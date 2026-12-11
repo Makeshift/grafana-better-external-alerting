@@ -1,0 +1,86 @@
+# Builds and packages the plugin like ci.yml does, then publishes a GitHub release with the zip.
+# grafana/plugin-actions/build-plugin isn't used: it requires `v`-prefixed tags and only creates draft releases.
+name: Release
+
+run-name: '[Release: ${{ inputs.tag || github.ref_name }}]'
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  # Tags pushed by bump.yml with GITHUB_TOKEN don't trigger workflows, so it calls this one directly.
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions: read-all
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm run test:ci
+      - name: Build frontend
+        run: npm run build
+
+      - name: Get plugin metadata
+        id: metadata
+        run: |
+          GRAFANA_PLUGIN_ID=$(jq -r .id dist/plugin.json)
+          GRAFANA_PLUGIN_VERSION=$(jq -r .info.version dist/plugin.json)
+          if [ "${GRAFANA_PLUGIN_VERSION}" != "${TAG}" ]; then
+            echo "::error::dist/plugin.json version ${GRAFANA_PLUGIN_VERSION} doesn't match tag ${TAG}"
+            exit 1
+          fi
+          echo "plugin-id=${GRAFANA_PLUGIN_ID}" >> "$GITHUB_OUTPUT"
+          echo "archive=${GRAFANA_PLUGIN_ID}-${GRAFANA_PLUGIN_VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Package plugin
+        run: |
+          mv dist "${PLUGIN_ID}"
+          zip "${ARCHIVE}" "${PLUGIN_ID}" -r
+          sha1sum "${ARCHIVE}" | cut -f1 -d' ' > "${ARCHIVE}.sha1"
+        env:
+          ARCHIVE: ${{ steps.metadata.outputs.archive }}
+          PLUGIN_ID: ${{ steps.metadata.outputs.plugin-id }}
+
+      - name: Check plugin.json
+        run: |
+          docker run --pull=always \
+            -v "$PWD/${ARCHIVE}:/archive.zip" \
+            grafana/plugin-validator-cli -analyzer=metadatavalid /archive.zip
+        env:
+          ARCHIVE: ${{ steps.metadata.outputs.archive }}
+
+      - name: Create GitHub release
+        run: |
+          gh release create "${TAG}" "${ARCHIVE}" "${ARCHIVE}.sha1" \
+            --repo "${GITHUB_REPOSITORY}" --title "${TAG}" --generate-notes --verify-tag --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.metadata.outputs.archive }}

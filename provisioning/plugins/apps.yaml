@@ -1,0 +1,10 @@
+apiVersion: 1
+
+apps:
+  - type: 'makeshift-betterexternalalerting-app'
+    org_id: 1
+    disabled: false
+    jsonData:
+      alertmanagerUiUrls:
+        # Keyed by Alertmanager datasource UID or name; the UID wins when both are set.
+        external-am: http://localhost:39093

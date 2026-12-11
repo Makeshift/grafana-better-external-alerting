@@ -1,0 +1,18 @@
+services:
+  grafana:
+    extends:
+      file: .config/docker-compose-base.yaml
+      service: grafana
+    ports: !override
+      - ${GRAFANA_PORT:-3000}:3000/tcp
+    environment:
+      # The base image runs in development mode, which loads any unsigned plugin; production mode proves
+      # allow_loading_unsigned_plugins alone is enough, as on a real deployment.
+      GF_DEFAULT_APP_MODE: production
+    depends_on:
+      - alertmanager
+
+  alertmanager:
+    image: prom/alertmanager:${ALERTMANAGER_VERSION:-latest}
+    ports:
+      - ${ALERTMANAGER_PORT:-39093}:9093/tcp
